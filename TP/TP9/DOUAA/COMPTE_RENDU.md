@@ -1,6 +1,6 @@
 # Compte rendu · TP9, partie 2 : un assistant qui répond, cite et se défend
 
-**Groupe :** …  ·  **Membres :** …  ·  **Date :** …
+**Groupe :** G1  ·  **Membres :** DOUAA AHMITO  ·  **Date :** 17/12/2026
 
 > Remplissez chaque partie dans ce fichier, puis rendez-le avec la pull request du TP9.
 > Collez les sorties du terminal entre les lignes ``` (trois accents graves).
