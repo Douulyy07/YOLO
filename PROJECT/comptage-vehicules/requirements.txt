@@ -1,0 +1,14 @@
+# Installer avec : python -m pip install -r requirements.txt
+# (sur le PC de l'école, pip.exe est bloqué : toujours passer par python -m pip)
+numpy
+pandas
+opencv-python-headless
+fastapi
+uvicorn
+python-multipart
+httpx
+streamlit
+pytest
+ruff
+# YOLO : python -m pip install ultralytics lap   (lourd, installe aussi torch)
+# Dans l'image Docker, tout est installé automatiquement (voir Dockerfile).

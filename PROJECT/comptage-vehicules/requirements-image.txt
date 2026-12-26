@@ -1,0 +1,11 @@
+# Dépendances installées dans l'image Docker (PyTorch est installé à part, version processeur)
+numpy
+pandas
+opencv-python-headless
+fastapi
+uvicorn
+python-multipart
+httpx
+streamlit
+ultralytics
+lap>=0.5.12

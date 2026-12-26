@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "comptage-vehicules"
+version = "1.0.0"
+description = "Comptage de véhicules avec YOLO pré-entraîné, une API et une interface"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy",
+    "pandas",
+    "opencv-python-headless",
+    "fastapi",
+    "uvicorn",
+    "python-multipart",
+    "httpx",
+]
+
+[project.optional-dependencies]
+yolo = ["ultralytics", "lap>=0.5.12"]
+ui = ["streamlit"]
+dev = ["pytest", "ruff"]
+
+[project.scripts]
+comptage = "comptage.run:main"
+
+[tool.setuptools]
+packages = ["comptage"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
