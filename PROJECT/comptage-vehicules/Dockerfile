@@ -22,6 +22,10 @@ RUN pip install -r requirements-image.txt
 RUN yolo settings sync=False \
     && python -c "import os; from ultralytics import YOLO; YOLO(os.environ['COMPTAGE_MODEL'])"
 
+# modèle fine-tuné (candidat C4) : c'est lui qui est utilisé par l'application
+ENV COMPTAGE_MODEL=/app/models/comptage-yolo.pt
+COPY models ./models
+
 COPY pyproject.toml ./
 COPY comptage ./comptage
 COPY ui ./ui

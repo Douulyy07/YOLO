@@ -99,15 +99,41 @@ data/ua-detrac/annotations/MVI_20011.xml
 ```
 
 ```powershell
+python -m comptage.run ligne toutes --ecrire        # une ligne de comptage par séquence, d'après les annotations
 python -m comptage.run prepare                       # comptage de référence tiré des annotations
-python -m comptage.run evaluate --every 6 --only C2_yolo_bytetrack C3_yolo_bytetrack_regle
+python -m comptage.run evaluate --every 6            # tous les candidats, sur 1 séquence de test sur 6
+python -m comptage.run resume                        # résultats par condition, par séquence et par type
 python -m comptage.run tovideo MVI_20011 --max-frames 300   # séquence d'images -> vidéo mp4 pour l'interface
 python -m comptage.run annotate MVI_20011 --max-frames 300  # vidéo avec boîtes, identifiants et compteurs
 ```
 
-`evaluate` écrit `results/metrics.json`. Les candidats comparés sont C0 (soustraction de fond), C1 (YOLO sans suivi),
-C2 (YOLO + ByteTrack) et C3 (C2 avec seuils réglés et vote sur le type). La ligne de comptage est
-`config.LINE`, avec une ligne propre à certaines séquences dans `config.LINES`.
+`evaluate` écrit `results/metrics.json` (on peut ajouter `--only C2_yolo_bytetrack ...` pour ne relancer que
+certains candidats, les autres résultats sont gardés). Les candidats comparés sont C0 (soustraction de fond),
+C1 (YOLO sans suivi), C2 (YOLO + ByteTrack), C3 (C2 avec seuils réglés et vote sur le type) et C4 (comme C3,
+avec le modèle fine-tuné). Les lignes de comptage sont dans `lignes.json` : elles sont choisies automatiquement à partir
+des annotations (jamais à partir des résultats de YOLO), voir `docs/adr/0002-ligne-de-comptage-automatique.md`.
+
+### Fine-tuning (candidat C4)
+
+```powershell
+python -m comptage.run exportyolo        # jeu de données au format YOLO, séquences de réglage seulement
+```
+
+La commande crée `results/yolo_dataset.zip`. L'entraînement se fait sur Google Colab (GPU), avec les réglages décrits
+dans `docs/fiche-modele.md`. Le fichier obtenu est rangé dans `models/comptage-yolo.pt` : c'est le modèle utilisé
+par l'application. Sans ce fichier, l'application utilise `yolo26n.pt` (modèle pré-entraîné).
+
+### Résultats (jour, 7 séquences de test, 660 passages réels)
+
+| Candidat | Compté | Erreur | Rappel | Précision |
+|---|---|---|---|---|
+| C0 : soustraction de fond | 2630 | +299 % | 0,995 | 0,250 |
+| C1 : YOLO sans suivi | 2381 | +261 % | 0,997 | 0,276 |
+| C2 : YOLO + ByteTrack | 644 | -2,4 % | 0,959 | 0,983 |
+| C3 : C2 + seuils réglés | 635 | -3,8 % | 0,944 | 0,981 |
+| C4 : modèle fine-tuné | 659 | -0,2 % | 0,991 | 0,992 |
+
+Les résultats de nuit et de pluie, par type de véhicule et les limites sont dans `docs/fiche-modele.md`.
 
 ## Organisation du code
 
@@ -122,12 +148,21 @@ C2 (YOLO + ByteTrack) et C3 (C2 avec seuils réglés et vote sur le type). La li
 | `comptage/client.py` | client Python de l'API, utilisé par l'interface |
 | `ui/app.py` | l'interface Streamlit |
 | `comptage/data.py`, `evaluate.py`, `candidates.py`, `pipeline.py`, `run.py` | évaluation sur UA-DETRAC |
+| `comptage/finetune.py` | préparation des données du fine-tuning |
+| `lignes.json` | une ligne de comptage par séquence UA-DETRAC |
+| `models/comptage-yolo.pt` | modèle YOLO fine-tuné (candidat C4) |
+| `docs/` | étude de conception, fiche modèle, décisions (`docs/adr/`) |
 | `Dockerfile`, `compose.yaml` | l'image et les deux services (API, interface) |
-| `.github/workflows/ci.yml` | tests et construction de l'image à chaque push |
+| `.github/workflows/ci.yml` | tests et construction de l'image à chaque push (à la racine du dépôt) |
 
 ## Limites
 
-- Sur un processeur, l'analyse est plus lente que le temps réel.
-- La ligne de comptage se règle à la main pour chaque caméra : une mauvaise position fausse beaucoup le résultat.
+- Vitesse sur processeur (Docker) : de 14 à 23 images par seconde sur quatre mesures (environ 18 en moyenne), pour 15
+  visées. Elle baisse quand le PC est chargé (une mesure plus ancienne donnait 5). Une vidéo de 12 secondes
+  (300 images) prend entre 13 et 22 secondes.
+- La ligne de comptage se règle pour chaque caméra : une mauvaise position fausse beaucoup le résultat. Dans l'interface
+  on la place à la main ; pour l'évaluation elle est choisie automatiquement à partir des annotations.
+- La nuit, l'erreur reste élevée (environ 21 %), et sous la pluie le modèle compte quelques faux véhicules.
 - Les motos ne sont pas évaluées (UA-DETRAC n'a pas cette catégorie), et les bus de couloir très longs peuvent être comptés deux fois.
+- Les séquences de réglage et de test sont séparées par séquence, pas par caméra.
 - Les statistiques d'Ultralytics sont coupées (`sync=False`) pour que l'application ne transmette rien à l'extérieur.
