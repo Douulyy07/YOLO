@@ -112,7 +112,7 @@ Nous avons choisi le jeu de données UA-DETRAC, parce qu'il correspond à notre 
   - C3 : C2 avec zone d'intérêt et seuils réglés, en comparant nano et small. C'est le système visé.
   - C4 : C3 avec un modèle affiné, seulement si C3 ne passe pas les critères.
 
-  Résultats mesurés (erreur relative totale, par type, biais, débit) : à insérer dans un tableau après les essais sur nos séquences.
+  Résultats mesurés (erreur relative totale, par type, biais, débit) : voir la sous-section « Résultats mesurés » à la fin de cette section.
 - **Métrique principale et pourquoi :** l'erreur relative de comptage, `|compté - réel| / réel`, calculée par séquence, par type et au total. C'est ce qui compte pour l'ingénieur trafic, qui veut un bon volume de trafic. Un bon score de détection ne dit pas si un véhicule est compté une fois ou trois. Nous suivons aussi le biais, `(compté - réel) / réel`, qui montre si le système se trompe toujours dans le même sens.
 - **Métriques secondaires :** un total correct peut cacher des erreurs qui se compensent. Nous apparions donc chaque passage détecté avec un passage réel (même type, même sens, à plus ou moins 1 seconde) et calculons précision et rappel des passages. Nous mesurons aussi la qualité du suivi (score IDF1 et nombre de changements d'identifiant) sur une séquence, la précision et le rappel du détecteur sur 100 à 200 images annotées, le débit en images par seconde, et l'erreur selon les conditions (jour, nuit, pluie, trafic fluide ou dense).
 - **Critères d'acceptation :**
@@ -128,6 +128,45 @@ Nous avons choisi le jeu de données UA-DETRAC, parce qu'il correspond à notre 
 | A6 | Mieux que la baseline | Erreur de C3 inférieure à celle de C1 | Chaque séquence de test |
 
   Les motos n'ont pas de catégorie dans UA-DETRAC : leur erreur n'est pas mesurable avec ce jeu et n'a donc pas de critère. Si notre vérification à la main montre que la référence automatique s'écarte de plus de 5 % du comptage humain, nous relèverons les seuils A1 et A4 d'autant et nous le justifierons dans le rapport. Nuit et pluie sont rapportées sans seuil bloquant.
+
+### Résultats mesurés
+
+**Conditions de l'évaluation.** Nous évaluons 14 séquences de test, une sur six parmi celles qui n'ont pas servi au réglage (de quoi mélanger jour, nuit et pluie) : 7 de jour (nuageux et ensoleillé, 660 passages réels), 4 de nuit et 3 de pluie. Tous les candidats utilisent les mêmes lignes de comptage, choisies automatiquement à partir des annotations, jamais à partir des résultats de YOLO (voir `docs/adr/0002-ligne-de-comptage-automatique.md`). Les séquences de test n'ont servi ni au réglage ni à l'entraînement.
+
+| Candidat | Compté | Erreur totale | Rappel | Précision |
+|---|---|---|---|---|
+| C0 : soustraction de fond | 2630 | +299 % | 0,995 | 0,250 |
+| C1 : YOLO sans suivi (baseline) | 2381 | +261 % | 0,997 | 0,276 |
+| C2 : YOLO + ByteTrack | 644 | -2,4 % | 0,959 | 0,983 |
+| C3 : C2 avec seuils réglés et vote | 635 | -3,8 % | 0,944 | 0,981 |
+| C4 : C3 avec le modèle fine-tuné | 659 | -0,2 % | 0,991 | 0,992 |
+
+Le suivi est ce qui compte le plus : sans lui, chaque véhicule est compté plusieurs fois (C0 et C1 comptent 3 à 4 fois trop). Le modèle fine-tuné apporte le reste. Le système final est donc C4 (voir `docs/adr/0004-fine-tuning.md` et `0005-modele-par-defaut.md`). Nous avons fait ce fine-tuning pour améliorer le rappel, même si les critères de jour étaient déjà atteints avec C3.
+
+**Critères d'acceptation pour C4 (jour, temps sec) :**
+
+| # | Critère | Résultat | Atteint ? |
+|---|---|---|---|
+| A1 | Erreur totale 10 % au plus | 0,2 % | Oui |
+| A1b | Erreur par séquence 20 % au plus | 1,3 % au pire (séquences d'au moins 10 passages) | Oui |
+| A2 | Voitures 15 % au plus ; bus et poids lourds 25 % au plus | Voitures 0,3 % ; bus 0 % (8 réels) ; poids lourds 100 % (0 compté sur 3) | Voitures et bus oui ; poids lourds non concluant (3 exemples) |
+| A3 | Biais de 5 % au plus | -0,2 % | Oui |
+| A4 | Rappel de 90 % au moins | 0,991 | Oui |
+| A5 | 15 images/s au moins | de 14 à 23 (Docker, processeur, 4 mesures, environ 18 en moyenne) ; 5 sur une mesure plus ancienne | Oui en moyenne, pas à chaque mesure |
+| A6 | Mieux que la baseline C1 sur chaque séquence | Vrai sur les 14 séquences | Oui |
+
+**Nuit et pluie (rapportées sans seuil bloquant), pour C4 :**
+
+| Condition | Réel / compté | Erreur | Rappel | Précision |
+|---|---|---|---|---|
+| Pluie (3 séquences) | 171 / 186 | 8,8 % | 0,918 | 0,844 |
+| Nuit (4 séquences) | 257 / 203 | 21,0 % | 0,778 | 0,985 |
+
+La nuit est le vrai point faible, surtout à cause de deux séquences (MVI_40991 et MVI_40752). Sous la pluie, le modèle compte quelques faux véhicules.
+
+**Ce que nous n'avons pas mesuré, faute de temps :** la qualité du suivi (IDF1 et changements d'identifiant), la comparaison entre le modèle nano et le modèle small, la comparaison des suiveurs, et la précision et le rappel du détecteur seul sur des images annotées.
+
+**Ce que ces résultats ne disent pas.** Les séquences de réglage et de test sont séparées par séquence et non par caméra : des séquences d'une même caméra se trouvent des deux côtés, ce qui rend le résultat de C4 probablement un peu optimiste. Il n'y a que trois séquences de pluie et peu de bus et de poids lourds. Plus de détails dans `docs/fiche-modele.md`.
 
 ## 6. Architecture prévue (après la séance 5)
 
