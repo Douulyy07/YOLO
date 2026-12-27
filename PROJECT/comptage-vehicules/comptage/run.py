@@ -55,7 +55,12 @@ def evaluate(max_seq=None, every=None, only=None) -> None:
             raise SystemExit(f"Candidat inconnu : {inconnus}. Choix : {list(choisis)}")
         choisis = {n: c for n, c in choisis.items() if n in only}
 
+    chemin = config.RESULTS_DIR / "metrics.json"
     resultats = {}
+    if chemin.exists():      # on garde les candidats déjà évalués sur les mêmes séquences de test
+        ancien = json.loads(chemin.read_text(encoding="utf-8"))
+        if ancien.get("test") == test:
+            resultats = ancien["results"]
     for nom, cand in choisis.items():
         par_seq = {}
         for seq in test:
@@ -82,6 +87,16 @@ def evaluate(max_seq=None, every=None, only=None) -> None:
     with open(config.RESULTS_DIR / "metrics.json", "w", encoding="utf-8") as f:
         json.dump({"main_metric": config.MAIN_METRIC, "best": best, "reglage": reglage,
                    "test": test, "results": resultats}, f, indent=2, ensure_ascii=False)
+
+
+def exportyolo(stride=5) -> None:
+    """Prépare le jeu de données du fine-tuning (séquences de réglage seulement) et le met dans un zip."""
+    from comptage.finetune import export_dataset
+
+    r = export_dataset(stride=stride)
+    print(f"{len(r['sequences'])} séquences de réglage, dont {len(r['validation'])} pour la validation")
+    print(f"images : {r['images']['train']} pour l'entraînement, {r['images']['val']} pour la validation")
+    print(f"Fichier à envoyer sur Colab : {r['zip']}")
 
 
 def resume() -> None:
@@ -136,9 +151,13 @@ def ligne(sequences, ecrire=False, orientation="auto") -> None:
 
     from comptage.data import suggest_line
 
+    if list(sequences) == ["toutes"]:
+        sequences = sorted(p.stem for p in config.ANNOS_DIR.glob("*.xml")
+                           if (config.IMAGES_DIR / p.stem).is_dir())
     dossier = config.RESULTS_DIR / "lignes"
     dossier.mkdir(parents=True, exist_ok=True)
     trouvees = {}
+    sans_ligne = []
     for seq in sequences:
         xml = config.ANNOS_DIR / f"{seq}.xml"
         images = list_images(seq)
@@ -151,6 +170,7 @@ def ligne(sequences, ecrire=False, orientation="auto") -> None:
         proposition = suggest_line(parsed, largeur, hauteur, orientation=orientation)
         if proposition is None:
             print(f"{seq} : aucun endroit où passent assez de véhicules assez gros")
+            sans_ligne.append(seq)
             continue
         (a, b) = proposition["ligne"]
         passages = len(reference_events(parsed, (a, b), config.ROI))
@@ -159,6 +179,11 @@ def ligne(sequences, ecrire=False, orientation="auto") -> None:
         trouvees[seq] = [list(a), list(b)]
         print(f"{seq} : ligne {proposition['orientation']} {a} -> {b}, {passages} passages de référence "
               f"(boîtes de {proposition['hauteur_boite_mediane']} px)")
+        if passages < config.MIN_PASSAGES_POURCENT:
+            print(f"   attention : moins de {config.MIN_PASSAGES_POURCENT} passages, séquence peu utile")
+    if sans_ligne:
+        print(f"Sans ligne proposée ({len(sans_ligne)}) : {', '.join(sans_ligne)}")
+        print("Pour celles-là, la ligne par défaut reste utilisée.")
     if ecrire and trouvees:
         chemin = config.LIGNES_JSON
         existantes = json.loads(chemin.read_text(encoding="utf-8")) if chemin.exists() else {}
@@ -184,11 +209,13 @@ def tovideo(seq, max_frames=None) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("commande", choices=["prepare", "evaluate", "annotate", "tovideo", "ligne", "resume"])
+    commandes = ["prepare", "evaluate", "annotate", "tovideo", "ligne", "resume", "exportyolo"]
+    parser.add_argument("commande", choices=commandes)
     parser.add_argument("sequence", nargs="*",
                         help="nom de la séquence (annotate, tovideo) ou plusieurs (ligne)")
     parser.add_argument("--orientation", choices=["auto", "horizontale", "verticale"], default="auto",
                         help="ligne : forcer l'orientation de la ligne (par défaut : choix automatique)")
+    parser.add_argument("--stride", type=int, default=5, help="exportyolo : garder une image sur N")
     parser.add_argument("--ecrire", action="store_true", help="ligne : enregistrer les lignes proposées")
     parser.add_argument("--max-seq", type=int, default=None, help="limiter le nombre de séquences de test")
     parser.add_argument("--every", type=int, default=None,
@@ -201,6 +228,8 @@ def main() -> None:
         prepare()
     elif args.commande == "resume":
         resume()
+    elif args.commande == "exportyolo":
+        exportyolo(args.stride)
     elif args.commande == "evaluate":
         evaluate(args.max_seq, args.every, args.only)
     else:
