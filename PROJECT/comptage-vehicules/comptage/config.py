@@ -16,8 +16,22 @@ SEED = 42
 FPS = 25               # images par seconde des séquences
 FRAME_STRIDE = 1       # 2 = on ne traite qu'une image sur deux
 
-# Modèle YOLO pré-entraîné
-MODEL = os.environ.get("COMPTAGE_MODEL", "yolo26n.pt")   # repli si besoin : "yolo11n.pt"
+# Modèle YOLO pré-entraîné (utilisé par les candidats C1, C2 et C3 : on les compare toujours avec lui)
+BASE_MODEL = "yolo26n.pt"   # repli si besoin : "yolo11n.pt"
+# Modèle après fine-tuning (candidat C4)
+FINETUNED = ROOT / "models" / "comptage-yolo.pt"
+
+
+def default_model() -> str:
+    """Modèle utilisé par l'application : COMPTAGE_MODEL si elle est définie, sinon le modèle
+    fine-tuné s'il est présent, sinon le modèle pré-entraîné."""
+    voulu = os.environ.get("COMPTAGE_MODEL")
+    if voulu:
+        return voulu
+    return str(FINETUNED) if FINETUNED.exists() else BASE_MODEL
+
+
+MODEL = default_model()
 TRACKER = "bytetrack.yaml"
 CONF = 0.35            # seuil réglé (candidat C3). Les baselines gardent le seuil par défaut
 IOU = 0.5
