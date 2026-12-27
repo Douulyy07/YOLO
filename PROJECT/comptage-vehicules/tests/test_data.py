@@ -80,7 +80,7 @@ def test_pick_sequences_une_sur_n_puis_limite():
 def test_une_sequence_peut_avoir_sa_propre_ligne():
     from comptage import config
     assert config.line_for("MVI_39051") == config.LINES["MVI_39051"]
-    assert config.line_for("MVI_20011") == config.LINE
+    assert config.line_for("MVI_00000") == config.LINE   # séquence inconnue : ligne par défaut
 
 
 def _voiture(debut_y, fin_y, x, haut, n=40):
