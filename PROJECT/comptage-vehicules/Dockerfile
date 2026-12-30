@@ -26,6 +26,10 @@ RUN yolo settings sync=False \
 ENV COMPTAGE_MODEL=/app/models/comptage-yolo.pt
 COPY models ./models
 
+# lignes de comptage de chaque séquence : l'interface s'en sert pour régler les vidéos de démonstration
+ENV COMPTAGE_LIGNES=/app/lignes.json
+COPY lignes.json ./
+
 COPY pyproject.toml ./
 COPY comptage ./comptage
 COPY ui ./ui

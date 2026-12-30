@@ -5,6 +5,7 @@
     (options : --every 6 pour une séquence sur 6, --only C2_yolo_bytetrack C3_yolo_bytetrack_regle)
     python -m comptage.run tovideo MVI_20011    # séquence d'images -> vidéo mp4 (pour l'API)
     python -m comptage.run annotate MVI_20011   # vidéo annotée (boîtes, identifiants, ligne, compteurs)
+    python -m comptage.run demo                 # les vidéos de démonstration du dossier videos-demo
 """
 import argparse
 import json
@@ -207,9 +208,28 @@ def tovideo(seq, max_frames=None) -> None:
     print(f"Vidéo : {sortie}")
 
 
+# Vidéos de démonstration : (étiquette dans le nom du fichier, séquence UA-DETRAC).
+# On ne prend que des séquences de test dont la ligne est horizontale (l'interface ne place que ça).
+DEMOS = (("jour", "MVI_20052"), ("jour_dense", "MVI_40191"), ("nuit", "MVI_39821"),
+         ("pluie", "MVI_40903"), ("nuit_difficile", "MVI_40991"))
+
+
+def demo(max_frames=400) -> None:
+    """Fabrique les vidéos de démonstration dans le dossier videos-demo (jour, nuit, pluie...)."""
+    from comptage.service import images_en_video
+
+    for etiquette, seq in DEMOS:
+        images = list_images(seq)
+        if not images:
+            print(f"{seq} : aucune image dans {config.IMAGES_DIR / seq}, vidéo ignorée")
+            continue
+        sortie = images_en_video(images[:max_frames], config.DEMO_DIR / f"{etiquette}_{seq}.mp4")
+        print(f"Vidéo : {sortie}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
-    commandes = ["prepare", "evaluate", "annotate", "tovideo", "ligne", "resume", "exportyolo"]
+    commandes = ["prepare", "evaluate", "annotate", "tovideo", "demo", "ligne", "resume", "exportyolo"]
     parser.add_argument("commande", choices=commandes)
     parser.add_argument("sequence", nargs="*",
                         help="nom de la séquence (annotate, tovideo) ou plusieurs (ligne)")
@@ -222,7 +242,8 @@ def main() -> None:
                         help="prendre une séquence de test sur N (mélange les conditions)")
     parser.add_argument("--only", nargs="+", default=None,
                         help="ne lancer que ces candidats, par exemple C2_yolo_bytetrack")
-    parser.add_argument("--max-frames", type=int, default=None, help="limiter le nombre d'images (annotate)")
+    parser.add_argument("--max-frames", type=int, default=None,
+                        help="limiter le nombre d'images (annotate, tovideo ; demo : 400 par défaut)")
     args = parser.parse_args()
     if args.commande == "prepare":
         prepare()
@@ -230,6 +251,8 @@ def main() -> None:
         resume()
     elif args.commande == "exportyolo":
         exportyolo(args.stride)
+    elif args.commande == "demo":
+        demo(args.max_frames or 400)
     elif args.commande == "evaluate":
         evaluate(args.max_seq, args.every, args.only)
     else:

@@ -11,8 +11,10 @@ Le système doit recevoir une vidéo, compter, garder les résultats et les affi
 
 - **API FastAPI** : une route pour analyser une vidéo, d'autres pour lister, lire et surveiller. Les routes `/v1` demandent
   une clé dans l'en-tête `X-API-Key` (variable `COMPTAGE_API_KEY`). Sans clé configurée sur le serveur, elles
-  répondent 503. La taille d'une vidéo est limitée à 200 Mo.
-- **Interface Streamlit** : trois onglets (analyser une vidéo en plaçant la ligne, résultats, surveillance). Elle parle à
+  répondent 503. La taille d'une vidéo est limitée à 200 Mo. Une seconde route, `/v1/analyses/flux`, fait la même
+  analyse mais renvoie les images annotées au fur et à mesure (une ligne JSON par image), pour que l'interface
+  montre la vidéo en cours d'analyse. Les images sont réduites (640 px de large, JPEG) pour rester légères.
+- **Interface Streamlit** : trois onglets (analyser une vidéo en plaçant la ligne puis la regarder défiler avec les cadres et le compteur, résultats, surveillance). Elle parle à
   l'API par un petit client Python, pour que les deux se testent séparément.
 - **SQLite** : une base d'un seul fichier suffit pour quelques analyses. On garde le résultat du comptage (passages par
   type et par minute), pas la vidéo : elle est écrite dans un dossier temporaire supprimé après l'analyse.

@@ -106,3 +106,53 @@ def test_le_meme_vehicule_n_est_compte_qu_une_fois_meme_s_il_revient(tmp_path, m
             yield num, [(1, "voiture", (140, y - 20, 160, y))]
     c = TestClient(api.create_app(va_et_vient, tmp_path / "v.db"))
     assert envoyer(c, petite_video).json()["total"] == 1
+
+
+def envoyer_en_direct(client, chemin, **champs):
+    with open(chemin, "rb") as f:
+        return client.post("/v1/analyses/flux", headers=CLE, data=champs,
+                           files={"video": (chemin.name, f, "video/mp4")})
+
+
+def test_le_flux_envoie_les_images_puis_le_resultat_enregistre(client, petite_video):
+    import json
+
+    r = envoyer_en_direct(client, petite_video)
+    assert r.status_code == 200
+    messages = [json.loads(ligne) for ligne in r.text.splitlines()]
+    assert [m["type"] for m in messages].count("image") == 10       # une image sur trois
+    assert messages[-1]["type"] == "fin"
+    assert messages[-1]["resultat"]["total"] == 2
+    i = messages[-1]["resultat"]["id"]
+    assert client.get(f"/v1/analyses/{i}", headers=CLE).json()["total"] == 2   # bien en base
+
+
+def test_le_flux_est_refuse_sans_cle(client, petite_video):
+    with open(petite_video, "rb") as f:
+        r = client.post("/v1/analyses/flux", files={"video": ("essai.mp4", f, "video/mp4")})
+    assert r.status_code == 401
+
+
+def test_le_flux_refuse_comme_l_analyse_normale(client, petite_video, tmp_path, monkeypatch):
+    texte = tmp_path / "notes.txt"
+    texte.write_text("pas une vidéo")
+    assert envoyer_en_direct(client, texte).status_code == 400
+    faux = tmp_path / "faux.mp4"
+    faux.write_bytes(b"pas une video")
+    assert envoyer_en_direct(client, faux).status_code == 400
+    assert envoyer_en_direct(client, petite_video, ligne_y="1.5").status_code == 400
+    monkeypatch.setattr(api, "TAILLE_MAX_MO", 0)
+    assert envoyer_en_direct(client, petite_video).status_code == 413
+
+
+def test_une_panne_pendant_le_flux_est_signalee_dans_le_flux(tmp_path, monkeypatch, petite_video):
+    import json
+
+    monkeypatch.setenv("COMPTAGE_API_KEY", "cle-de-test")
+
+    def en_panne(chemin, conf, iou, stride):
+        raise RuntimeError("modèle introuvable")
+        yield
+    c = TestClient(api.create_app(en_panne, tmp_path / "p.db"))
+    messages = [json.loads(ligne) for ligne in envoyer_en_direct(c, petite_video).text.splitlines()]
+    assert messages[-1] == {"type": "erreur", "detail": "modèle introuvable"}

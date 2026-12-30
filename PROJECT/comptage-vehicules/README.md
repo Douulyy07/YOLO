@@ -30,6 +30,13 @@ Quand les deux services sont démarrés :
 
 Dans l'interface : onglet « Analyser une vidéo », choisir un fichier mp4, placer la ligne sur la route
 (elle doit couper toutes les voies, là où les véhicules sont assez gros), puis « Lancer le comptage ».
+La première image est alors remplacée par la vidéo qui défile : on voit les cadres autour des véhicules, leur
+numéro, la ligne et le nombre de véhicules comptés qui monte au fur et à mesure. À la fin, le résultat s'affiche.
+Si le dossier `videos-demo` contient des vidéos, l'interface propose un menu « Vidéo de démonstration » (jour, nuit,
+pluie...) avec la ligne déjà placée ; on peut toujours envoyer un fichier à la place. Ces vidéos ne sont pas sur
+GitHub (elles viennent d'UA-DETRAC) : voir `videos-demo/LISEZMOI.md` pour les fabriquer.
+Pour garder l'analyse rapide, une image sur trois est affichée (le comptage, lui, utilise toutes les images). Sur un PC
+plus puissant, on peut changer `COMPTAGE_AFFICHAGE` dans `.env` (1 = toutes les images).
 Sur un processeur sans carte graphique, comptez à peu près autant de temps que la durée de la vidéo, voire plus :
 pour essayer, prenez une vidéo courte (10 à 30 secondes).
 
@@ -70,6 +77,7 @@ Toutes les routes `/v1` demandent l'en-tête `X-API-Key`. Sans clé configurée 
 |---|---|
 | `GET /health` | le service répond, version (sans clé) |
 | `POST /v1/analyses` | envoie une vidéo (champs `video`, `ligne_y`, `x_min`, `x_max`), renvoie le comptage |
+| `POST /v1/analyses/flux` | comme la précédente, mais la réponse arrive au fil de l'analyse : une ligne JSON par image (image annotée en base64, compteurs), puis une ligne finale avec le résultat |
 | `GET /v1/analyses` | liste des analyses |
 | `GET /v1/analyses/{id}` | une analyse et tous ses passages |
 | `GET /v1/analyses/{id}/minutes` | passages par minute et par type |
@@ -104,6 +112,7 @@ python -m comptage.run prepare                       # comptage de référence t
 python -m comptage.run evaluate --every 6            # tous les candidats, sur 1 séquence de test sur 6
 python -m comptage.run resume                        # résultats par condition, par séquence et par type
 python -m comptage.run tovideo MVI_20011 --max-frames 300   # séquence d'images -> vidéo mp4 pour l'interface
+python -m comptage.run demo                                 # les vidéos de démonstration (dossier videos-demo)
 python -m comptage.run annotate MVI_20011 --max-frames 300  # vidéo avec boîtes, identifiants et compteurs
 ```
 
@@ -146,6 +155,7 @@ Les résultats de nuit et de pluie, par type de véhicule et les limites sont da
 | `comptage/storage.py` | base SQLite |
 | `comptage/api.py` | l'API FastAPI |
 | `comptage/client.py` | client Python de l'API, utilisé par l'interface |
+| `videos-demo/` | vidéos de démonstration de l'interface (créées avec la commande `demo`, pas sur GitHub) |
 | `ui/app.py` | l'interface Streamlit |
 | `comptage/data.py`, `evaluate.py`, `candidates.py`, `pipeline.py`, `run.py` | évaluation sur UA-DETRAC |
 | `comptage/finetune.py` | préparation des données du fine-tuning |

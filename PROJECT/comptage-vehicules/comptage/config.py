@@ -15,6 +15,9 @@ RESULTS_DIR = ROOT / "results"         # metrics.json
 SEED = 42
 FPS = 25               # images par seconde des séquences
 FRAME_STRIDE = 1       # 2 = on ne traite qu'une image sur deux
+# Vidéo en direct dans l'interface : on montre une image traitée sur N (le comptage, lui, les utilise toutes).
+# 1 = toutes les images (plus lent à afficher), 3 = environ 6 images par seconde. Variable COMPTAGE_AFFICHAGE.
+AFFICHAGE_UN_SUR = max(1, int(os.environ.get("COMPTAGE_AFFICHAGE", "3")))
 
 # Modèle YOLO pré-entraîné (utilisé par les candidats C1, C2 et C3 : on les compare toujours avec lui)
 BASE_MODEL = "yolo26n.pt"   # repli si besoin : "yolo11n.pt"
@@ -53,7 +56,7 @@ LINES = {
 }
 
 # Lignes proposées par la commande "ligne" (puis enregistrées avec --ecrire) : lignes.json
-LIGNES_JSON = ROOT / "lignes.json"
+LIGNES_JSON = Path(os.environ.get("COMPTAGE_LIGNES", ROOT / "lignes.json"))
 if LIGNES_JSON.exists():
     for _nom, (_a, _b) in json.loads(LIGNES_JSON.read_text(encoding="utf-8")).items():
         LINES[_nom] = (tuple(_a), tuple(_b))
@@ -66,6 +69,10 @@ def line_for(seq):
     """Ligne de comptage d'une séquence : la sienne si elle en a une, sinon LINE."""
     return LINES.get(seq, LINE)
 
+
+# Vidéos de démonstration proposées dans l'interface (fichiers sur le PC, jamais sur GitHub)
+DEMO_DIR = Path(os.environ.get("COMPTAGE_VIDEOS_DEMO", ROOT / "videos-demo"))
+TAILLE_UA_DETRAC = (960, 540)   # les lignes de LINES sont données en pixels sur des images de cette taille
 
 # Pour une vidéo envoyée à l'API (taille inconnue) : la ligne est donnée en fractions de l'image.
 # (0.34, 0.56) -> (1.0, 0.56) correspond à peu près à notre LINE sur une image de 960 x 540.

@@ -2,11 +2,12 @@
 services:
   api:
     build: .
-    image: ${COMPTAGE_IMAGE:-comptage:1.0}
+    image: ${COMPTAGE_IMAGE:-comptage:1.1}
     command: python -m uvicorn comptage.api:app --host 0.0.0.0 --port 8000
     env_file: .env
     environment:
       COMPTAGE_DB: /app/data/comptage.db
+      COMPTAGE_AFFICHAGE: ${COMPTAGE_AFFICHAGE:-3}
     ports:
       - "8000:8000"
     volumes:
@@ -20,13 +21,16 @@ services:
 
   ui:
     build: .
-    image: ${COMPTAGE_IMAGE:-comptage:1.0}
+    image: ${COMPTAGE_IMAGE:-comptage:1.1}
     command: python -m streamlit run ui/app.py --server.port 8501 --server.address 0.0.0.0 --browser.gatherUsageStats false
     env_file: .env
     environment:
       COMPTAGE_API_URL: http://api:8000
+      COMPTAGE_VIDEOS_DEMO: /app/videos-demo
     ports:
       - "8501:8501"
+    volumes:
+      - ./videos-demo:/app/videos-demo:ro     # vidéos de démonstration, sur le PC seulement
     depends_on:
       api:
         condition: service_healthy
