@@ -10,5 +10,6 @@ httpx
 streamlit
 pytest
 ruff
+# Suivi des expériences (facultatif) : python -m pip install mlflow
 # YOLO : python -m pip install ultralytics lap   (lourd, installe aussi torch)
 # Dans l'image Docker, tout est installé automatiquement (voir Dockerfile).

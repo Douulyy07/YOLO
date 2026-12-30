@@ -111,6 +111,7 @@ python -m comptage.run ligne toutes --ecrire        # une ligne de comptage par 
 python -m comptage.run prepare                       # comptage de référence tiré des annotations
 python -m comptage.run evaluate --every 6            # tous les candidats, sur 1 séquence de test sur 6
 python -m comptage.run resume                        # résultats par condition, par séquence et par type
+python -m comptage.run suivi                         # (facultatif) enregistre les résultats dans MLflow
 python -m comptage.run tovideo MVI_20011 --max-frames 300   # séquence d'images -> vidéo mp4 pour l'interface
 python -m comptage.run demo                                 # les vidéos de démonstration (dossier videos-demo)
 python -m comptage.run annotate MVI_20011 --max-frames 300  # vidéo avec boîtes, identifiants et compteurs
@@ -144,6 +145,19 @@ par l'application. Sans ce fichier, l'application utilise `yolo26n.pt` (modèle 
 
 Les résultats de nuit et de pluie, par type de véhicule et les limites sont dans `docs/fiche-modele.md`.
 
+### Suivi des expériences avec MLflow (facultatif)
+
+Après `evaluate`, on peut ranger les résultats de chaque candidat (réglages et mesures) dans MLflow pour les comparer :
+
+```powershell
+python -m pip install mlflow
+python -m comptage.run suivi                         # un « run » par candidat, lu dans results/metrics.json
+python -m mlflow ui --backend-store-uri sqlite:///results/mlflow.db   # puis ouvrir http://localhost:5000
+```
+
+Rien n'est recalculé et l'application n'en dépend pas : tout reste dans `results/` (ignoré par git). Les données
+ne sont pas versionnées avec DVC, voir `docs/adr/0008-suivi-des-experiences.md`.
+
 ## Organisation du code
 
 | Fichier | Rôle |
@@ -159,6 +173,7 @@ Les résultats de nuit et de pluie, par type de véhicule et les limites sont da
 | `ui/app.py` | l'interface Streamlit |
 | `comptage/data.py`, `evaluate.py`, `candidates.py`, `pipeline.py`, `run.py` | évaluation sur UA-DETRAC |
 | `comptage/finetune.py` | préparation des données du fine-tuning |
+| `comptage/suivi.py` | enregistrement des résultats dans MLflow (facultatif) |
 | `lignes.json` | une ligne de comptage par séquence UA-DETRAC |
 | `models/comptage-yolo.pt` | modèle YOLO fine-tuné (candidat C4) |
 | `docs/` | étude de conception, fiche modèle, décisions (`docs/adr/`) |

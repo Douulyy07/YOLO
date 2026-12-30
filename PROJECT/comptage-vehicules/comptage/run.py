@@ -3,6 +3,7 @@
     python -m comptage.run prepare      # comptage de référence pour chaque séquence annotée
     python -m comptage.run evaluate     # compare C0..C3 sur les séquences de test
     (options : --every 6 pour une séquence sur 6, --only C2_yolo_bytetrack C3_yolo_bytetrack_regle)
+    python -m comptage.run suivi        # enregistre les résultats dans MLflow (facultatif)
     python -m comptage.run tovideo MVI_20011    # séquence d'images -> vidéo mp4 (pour l'API)
     python -m comptage.run annotate MVI_20011   # vidéo annotée (boîtes, identifiants, ligne, compteurs)
     python -m comptage.run demo                 # les vidéos de démonstration du dossier videos-demo
@@ -130,6 +131,15 @@ def resume() -> None:
             print(f"  {t:12} {re:4} / {co:4}  erreur {err:.3f}")
 
 
+def suivi() -> None:
+    """Enregistre les résultats de results/metrics.json dans MLflow (facultatif)."""
+    from comptage.suivi import enregistrer
+
+    adresse = enregistrer()
+    print(f"\nPour voir les résultats : python -m mlflow ui --backend-store-uri {adresse}")
+    print("puis ouvrir http://localhost:5000")
+
+
 def annotate(seq, max_frames=None) -> None:
     """Vidéo annotée d'une séquence, avec YOLO + ByteTrack et notre ligne de comptage."""
     from comptage.detect import iter_detections
@@ -229,7 +239,8 @@ def demo(max_frames=400) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    commandes = ["prepare", "evaluate", "annotate", "tovideo", "demo", "ligne", "resume", "exportyolo"]
+    commandes = ["prepare", "evaluate", "annotate", "tovideo", "demo", "ligne", "resume",
+                 "exportyolo", "suivi"]
     parser.add_argument("commande", choices=commandes)
     parser.add_argument("sequence", nargs="*",
                         help="nom de la séquence (annotate, tovideo) ou plusieurs (ligne)")
@@ -249,6 +260,8 @@ def main() -> None:
         prepare()
     elif args.commande == "resume":
         resume()
+    elif args.commande == "suivi":
+        suivi()
     elif args.commande == "exportyolo":
         exportyolo(args.stride)
     elif args.commande == "demo":
