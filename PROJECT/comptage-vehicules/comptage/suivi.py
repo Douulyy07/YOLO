@@ -12,6 +12,7 @@ from comptage import __version__, config
 NOM_EXPERIENCE = "comptage-vehicules"
 MESURES_JOUR = ("reel", "compte", "erreur_totale", "biais", "rappel", "precision", "pire_sequence")
 MESURES_CONDITION = ("reel", "compte", "erreur_totale", "rappel", "precision")
+RESUME = ("jour_erreur_totale", "jour_biais", "jour_rappel", "jour_precision")   # results/resume.json
 
 
 def adresse_base(dossier=None) -> str:

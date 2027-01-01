@@ -1,0 +1,117 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: python -m comptage.run prepare
+    deps:
+    - path: comptage/config.py
+      hash: md5
+      md5: 705d26a5f6e113670160175003f75ef8
+      size: 4295
+    - path: comptage/counting.py
+      hash: md5
+      md5: 6c6f081c250ca4248476281e8ecb3c51
+      size: 2902
+    - path: comptage/data.py
+      hash: md5
+      md5: 3f7675f8ea4e0413fbf5d34eca140158
+      size: 7615
+    - path: comptage/geometry.py
+      hash: md5
+      md5: 3749002dd41173d1064276a036db5bfe
+      size: 1922
+    - path: data/ua-detrac/annotations
+      hash: md5
+      md5: ef188dc327c01c714639f83b9ad3153a.dir
+      size: 406284262
+      nfiles: 100
+    - path: data/ua-detrac/images
+      hash: md5
+      md5: 5b8614e6fcc05edd1cd4de3c9bb234a4.dir
+      size: 9823125497
+      nfiles: 139843
+    - path: lignes.json
+      hash: md5
+      md5: d09c2789381a1f35520a3f460bb78b1e
+      size: 9868
+    outs:
+    - path: data/reference
+      hash: md5
+      md5: b57bf7e01530a93792f7487539e23d8a.dir
+      size: 645744
+      nfiles: 100
+  evaluate:
+    cmd: python -m comptage.run evaluate --every 6
+    deps:
+    - path: comptage/candidates.py
+      hash: md5
+      md5: e3e3c81717373e1ba6009ae96d080c27
+      size: 1613
+    - path: comptage/config.py
+      hash: md5
+      md5: 705d26a5f6e113670160175003f75ef8
+      size: 4295
+    - path: comptage/counting.py
+      hash: md5
+      md5: 6c6f081c250ca4248476281e8ecb3c51
+      size: 2902
+    - path: comptage/data.py
+      hash: md5
+      md5: 3f7675f8ea4e0413fbf5d34eca140158
+      size: 7615
+    - path: comptage/detect.py
+      hash: md5
+      md5: a64b80ecad6777b06d8582ecc2fe5369
+      size: 2388
+    - path: comptage/evaluate.py
+      hash: md5
+      md5: 775a48f035eb4176f8f771c74bdc4c90
+      size: 3665
+    - path: comptage/geometry.py
+      hash: md5
+      md5: 3749002dd41173d1064276a036db5bfe
+      size: 1922
+    - path: comptage/pipeline.py
+      hash: md5
+      md5: 6e9ef8ca2ed955e56950f67fb939bdec
+      size: 2318
+    - path: comptage/run.py
+      hash: md5
+      md5: 2a1a055ab714099ee8afb70c32e969bb
+      size: 14155
+    - path: data/reference
+      hash: md5
+      md5: b57bf7e01530a93792f7487539e23d8a.dir
+      size: 645744
+      nfiles: 100
+    - path: data/ua-detrac/images
+      hash: md5
+      md5: 5b8614e6fcc05edd1cd4de3c9bb234a4.dir
+      size: 9823125497
+      nfiles: 139843
+    - path: lignes.json
+      hash: md5
+      md5: d09c2789381a1f35520a3f460bb78b1e
+      size: 9868
+    - path: models/comptage-yolo.pt
+      hash: md5
+      md5: b6059ab585452aab9ed88588eb0bd26d
+      size: 5500421
+    params:
+      comptage/config.py:
+        CONF: 0.35
+        FPS: 25
+        FRAME_STRIDE: 1
+        IOU: 0.5
+        MIN_AREA: 400
+        SEED: 42
+        SPLIT_EVERY: 6
+        TOLERANCE_S: 1.0
+    outs:
+    - path: results/metrics.json
+      hash: md5
+      md5: 8f21df23881b37be098ef9696394712c
+      size: 45965
+    - path: results/resume.json
+      hash: md5
+      md5: 2108ea543a1548b6492abfdb06a46d0e
+      size: 741

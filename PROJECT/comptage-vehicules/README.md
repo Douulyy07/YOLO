@@ -155,8 +155,26 @@ python -m comptage.run suivi                         # un « run » par candidat
 python -m mlflow ui --backend-store-uri sqlite:///results/mlflow.db   # puis ouvrir http://localhost:5000
 ```
 
-Rien n'est recalculé et l'application n'en dépend pas : tout reste dans `results/` (ignoré par git). Les données
-ne sont pas versionnées avec DVC, voir `docs/adr/0008-suivi-des-experiences.md`.
+Rien n'est recalculé et l'application n'en dépend pas : tout reste dans `results/` (ignoré par git).
+
+### Suivi des données et des étapes avec DVC (facultatif)
+
+`dvc.yaml` décrit les deux étapes du projet, `prepare` puis `evaluate`, avec leurs entrées (annotations, images,
+`lignes.json`, modèle, code, réglages de `config.py`) et leurs sorties (`results/metrics.json`). DVC garde l'empreinte de
+tout ça dans `dvc.lock`. Les images d'UA-DETRAC ne sont pas sur GitHub : seule leur empreinte y est.
+
+```powershell
+python -m pip install dvc
+dvc init --no-scm          # une seule fois (crée le dossier .dvc)
+dvc repro                  # lance prepare puis evaluate, seulement si quelque chose a changé
+dvc status                 # dit si les données, le code ou les réglages ont changé depuis le dernier calcul
+dvc metrics show           # erreur, biais, rappel et précision de chaque candidat (results/resume.json)
+dvc dag                    # dessine l'ordre des étapes
+```
+
+`evaluate` est long (tous les candidats sur les séquences de test). Si les résultats existent déjà et que le code de
+calcul n'a pas changé, `python -m comptage.run resume` (crée `results/resume.json`) puis `dvc commit -f` enregistrent
+l'état actuel dans `dvc.lock` sans tout relancer. Voir `docs/adr/0008-suivi-des-experiences.md`.
 
 ## Organisation du code
 
@@ -174,6 +192,7 @@ ne sont pas versionnées avec DVC, voir `docs/adr/0008-suivi-des-experiences.md`
 | `comptage/data.py`, `evaluate.py`, `candidates.py`, `pipeline.py`, `run.py` | évaluation sur UA-DETRAC |
 | `comptage/finetune.py` | préparation des données du fine-tuning |
 | `comptage/suivi.py` | enregistrement des résultats dans MLflow (facultatif) |
+| `dvc.yaml`, `dvc.lock` | les étapes `prepare` et `evaluate` et l'empreinte des données (DVC, facultatif) |
 | `lignes.json` | une ligne de comptage par séquence UA-DETRAC |
 | `models/comptage-yolo.pt` | modèle YOLO fine-tuné (candidat C4) |
 | `docs/` | étude de conception, fiche modèle, décisions (`docs/adr/`) |

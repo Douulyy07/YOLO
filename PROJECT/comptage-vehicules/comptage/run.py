@@ -4,6 +4,7 @@
     python -m comptage.run evaluate     # compare C0..C3 sur les séquences de test
     (options : --every 6 pour une séquence sur 6, --only C2_yolo_bytetrack C3_yolo_bytetrack_regle)
     python -m comptage.run suivi        # enregistre les résultats dans MLflow (facultatif)
+    (les étapes prepare puis evaluate sont aussi décrites dans dvc.yaml : « dvc repro » les relance)
     python -m comptage.run tovideo MVI_20011    # séquence d'images -> vidéo mp4 (pour l'API)
     python -m comptage.run annotate MVI_20011   # vidéo annotée (boîtes, identifiants, ligne, compteurs)
     python -m comptage.run demo                 # les vidéos de démonstration du dossier videos-demo
@@ -89,6 +90,19 @@ def evaluate(max_seq=None, every=None, only=None) -> None:
     with open(config.RESULTS_DIR / "metrics.json", "w", encoding="utf-8") as f:
         json.dump({"main_metric": config.MAIN_METRIC, "best": best, "reglage": reglage,
                    "test": test, "results": resultats}, f, indent=2, ensure_ascii=False)
+    ecrire_resume(resultats)
+
+
+def ecrire_resume(resultats) -> None:
+    """results/resume.json : quatre mesures par candidat (pour « dvc metrics show »)."""
+    from comptage.suivi import RESUME, mesures_du_candidat
+
+    resume = {}
+    for nom, r in resultats.items():
+        m = mesures_du_candidat(r)
+        resume[nom] = {k: m[k] for k in RESUME if k in m}
+    with open(config.RESULTS_DIR / "resume.json", "w", encoding="utf-8") as f:
+        json.dump(resume, f, indent=2, ensure_ascii=False)
 
 
 def exportyolo(stride=5) -> None:
@@ -102,7 +116,9 @@ def exportyolo(stride=5) -> None:
 
 
 def resume() -> None:
-    """Relit results/metrics.json et affiche les résultats par condition, par séquence et par type."""
+    """Relit results/metrics.json et affiche les résultats par condition, par séquence et par type.
+
+    Écrit aussi results/resume.json (le petit fichier de mesures suivi par DVC)."""
     chemin = config.RESULTS_DIR / "metrics.json"
     if not chemin.exists():
         raise SystemExit("Pas de résultats : lancez d'abord « evaluate ».")
@@ -129,6 +145,7 @@ def resume() -> None:
         for t, (re, co) in par_type.items():
             err = abs(co - re) / re if re else 0
             print(f"  {t:12} {re:4} / {co:4}  erreur {err:.3f}")
+    ecrire_resume(data["results"])
 
 
 def suivi() -> None:

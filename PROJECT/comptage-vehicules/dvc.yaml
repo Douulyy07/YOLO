@@ -1,0 +1,46 @@
+# Les étapes du projet, pour DVC : « dvc repro » les relance si les données, le code ou les réglages ont changé.
+# Les données UA-DETRAC ne sont pas sur GitHub : DVC n'en garde que l'empreinte (fichier dvc.lock).
+stages:
+  prepare:
+    cmd: python -m comptage.run prepare
+    deps:
+      - data/ua-detrac/annotations
+      - data/ua-detrac/images
+      - lignes.json
+      - comptage/config.py
+      - comptage/data.py
+      - comptage/geometry.py
+      - comptage/counting.py
+    outs:
+      - data/reference
+  evaluate:
+    cmd: python -m comptage.run evaluate --every 6
+    deps:
+      - data/reference
+      - data/ua-detrac/images
+      - lignes.json
+      - models/comptage-yolo.pt
+      - comptage/config.py
+      - comptage/candidates.py
+      - comptage/pipeline.py
+      - comptage/detect.py
+      - comptage/counting.py
+      - comptage/geometry.py
+      - comptage/data.py
+      - comptage/evaluate.py
+      - comptage/run.py
+    params:
+      - comptage/config.py:
+          - SEED
+          - SPLIT_EVERY
+          - TOLERANCE_S
+          - CONF
+          - IOU
+          - MIN_AREA
+          - FPS
+          - FRAME_STRIDE
+    outs:
+      - results/metrics.json
+    metrics:
+      - results/resume.json:
+          cache: false
